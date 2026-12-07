@@ -1,17 +1,15 @@
 import { Transform } from "class-transformer";
 import {
-  IsDate,
-  IsInt,
-  IsNotEmpty,
-  IsString,
-  Max,
-  MaxLength,
-  Min,
+  IsISO8601, IsInt, IsNotEmpty, IsString, Matches, Max, MaxLength, Min,
 } from "class-validator";
 
+// Require a complete date-time with explicit UTC or numeric timezone.
+const EVENT_DATE_TIME = /^(?!0000)\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
+
 export class CreateEventsDTO {
-  @IsNotEmpty()
+  @Transform(({ value }) => typeof value === "string" ? value.trim() : value)
   @IsString()
+  @IsNotEmpty()
   @MaxLength(255)
   title!: string;
 
@@ -20,11 +18,13 @@ export class CreateEventsDTO {
   @Max(2147483647)
   venue_id!: number;
 
-  @IsNotEmpty()
-  @IsDate()
-  start_time!: Date;
+  @IsString()
+  @IsISO8601({ strict: true, strictSeparator: true })
+  @Matches(EVENT_DATE_TIME)
+  start_time!: string;
 
-  @IsNotEmpty()
-  @IsDate()
-  end_time!: Date;
+  @IsString()
+  @IsISO8601({ strict: true, strictSeparator: true })
+  @Matches(EVENT_DATE_TIME)
+  end_time!: string;
 }
