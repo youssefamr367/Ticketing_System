@@ -1,7 +1,7 @@
 import { db } from "../../../lib/database/knex";
 import { AppError } from "../../../lib/error/appError";
 import { Events } from "../Entity/events.entity";
-import { CreateEventsDTO } from "../events.dto";
+import type { CreateEventsDTO, EventDetailsResponseDTO } from "../events.dto";
 import {
   CreateEvent,
   GetEventById,
@@ -51,12 +51,27 @@ export class EventsService {
     }
   };
 
-  GetEventById = async (id: number): Promise<any | null> => {
-    const eventAndVenue = await GetEventById(id);
-    if (!eventAndVenue) {
-      return null;
+  GetEventById = async (id: number): Promise<EventDetailsResponseDTO> => {
+    const row = await GetEventById(id);
+    if (!row) {
+      throw new AppError("Event not found", 404);
     }
-    return eventAndVenue;
+
+    return {
+      id: row.id,
+      title: row.title,
+      start_time: row.start_time.toISOString(),
+      end_time: row.end_time.toISOString(),
+      status: row.status,
+      venue: {
+        id: row.venue_id,
+        name: row.venue_name,
+        city: row.venue_city,
+        capacity: row.venue_capacity,
+      },
+      created_at: row.created_at.toISOString(),
+      updated_at: row.updated_at.toISOString(),
+    };
   };
 }
 
