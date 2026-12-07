@@ -1,32 +1,31 @@
+import { db } from "../../../lib/database/knex";
+import { AppError } from "../../../lib/error/appError";
 import { Events } from "../Entity/events.entity";
 import { CreateEventsDTO } from "../events.dto";
-import { CreateEvent, GetEventbyVenueId } from "../Repo/events.repo";
+import { CreateEvent, HasOverlappingEvent, LockVenueForScheduling } from "../Repo/events.repo";
 
 export class EventsService {
   CreateEvent = async (data: CreateEventsDTO): Promise<Events> => {
-    const venues = await GetEventbyVenueId(data.venue_id);
+    const start = new Date(data.start_time);
+    const end = new Date(data.end_time);
+    if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) ||
+        end.getTime() <= start.getTime()) {
+      throw new AppError("End time must be after start time", 400);
+    }
 
-    venues.forEach((venue) => {
-      if (
-        (data.start_time >= venue.start_time &&
-          data.start_time <= venue.end_time) ||
-        (data.end_time >= venue.start_time &&
-          data.end_time <= venue.end_time) ||
-        (data.start_time <= venue.start_time && data.end_time >= venue.end_time)
-      ) {
-        throw new Error(
-          "Event time overlaps with an existing event at the same venue.",
-        );
+    return db.transaction(async trx => {
+      // Serialize scheduling at the same venue. The lock also prevents
+      // the venue from being deleted before the insert completes.
+      if (!(await LockVenueForScheduling(data.venue_id, trx))) {
+        throw new AppError("Venue not found", 404);
       }
-    });
 
-    const event = await CreateEvent(
-      data.title,
-      data.venue_id,
-      data.start_time,
-      data.end_time,
-    );
-    return event;
+      if (await HasOverlappingEvent(data.venue_id, start, end, trx)) {
+        throw new AppError("Event time overlaps with an existing event", 409);
+      }
+
+      return CreateEvent(data.title, data.venue_id, start, end, trx);
+    }, { isolationLevel: "read committed" });
   };
 }
 
