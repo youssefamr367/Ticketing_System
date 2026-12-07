@@ -13,7 +13,9 @@ export class EventsService {
       throw new AppError("End time must be after start time", 400);
     }
 
-    return db.transaction(async trx => {
+    const trx = await db.transaction({ isolationLevel: "read committed" });
+
+    try {
       // Serialize scheduling at the same venue. The lock also prevents
       // the venue from being deleted before the insert completes.
       if (!(await LockVenueForScheduling(data.venue_id, trx))) {
@@ -24,8 +26,15 @@ export class EventsService {
         throw new AppError("Event time overlaps with an existing event", 409);
       }
 
-      return CreateEvent(data.title, data.venue_id, start, end, trx);
-    }, { isolationLevel: "read committed" });
+      const event = await CreateEvent(data.title, data.venue_id, start, end, trx);
+      await trx.commit();
+      return event;
+    } catch (error) {
+      if (!trx.isCompleted()) {
+        await trx.rollback();
+      }
+      throw error;
+    }
   };
 }
 
