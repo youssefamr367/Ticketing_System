@@ -28,3 +28,20 @@ export class CreateEventsDTO {
   @Matches(EVENT_DATE_TIME)
   end_time!: string;
 }
+
+// API response for an event together with its venue.
+export interface EventDetailsResponseDTO {
+  id: number;
+  title: string;
+  start_time: string;
+  end_time: string;
+  status: string;
+  venue: {
+    id: number;
+    name: string;
+    city: string;
+    capacity: number;
+  };
+  created_at: string;
+  updated_at: string;
+}
