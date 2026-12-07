@@ -13,7 +13,7 @@ export class EventsService {
       throw new AppError("End time must be after start time", 400);
     }
 
-    const trx = await db.transaction({ isolationLevel: "read committed" });
+    const trx = await db.transaction();
 
     try {
       // Serialize scheduling at the same venue. The lock also prevents
