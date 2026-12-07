@@ -24,6 +24,12 @@ type EventsRow = {
   updated_at: Date;
 };
 
+export type EventWithVenueRow = EventsRow & {
+  venue_name: string;
+  venue_city: string;
+  venue_capacity: number;
+};
+
 function toEntity(row: EventsRow): Events {
   return new Events(row);
 }
@@ -78,11 +84,17 @@ export async function LockVenueForScheduling(
 export async function GetEventById(
   id: number,
   conn: Knex = db,
-): Promise<Events | null> {
-  const row = await conn("events")
-    .select("*")
+): Promise<EventWithVenueRow | null> {
+  const row = await conn<EventsRow>("events")
     .join("venues", "events.venue_id", "venues.id")
+    .select(
+      ...eventsColumns.map(column => `events.${column}`),
+      "venues.name as venue_name",
+      "venues.city as venue_city",
+      "venues.capacity as venue_capacity",
+    )
     .where("events.id", id)
-    .first();
-  return row ? toEntity(row) : null;
+    .first<EventWithVenueRow>();
+
+  return row ?? null;
 }
