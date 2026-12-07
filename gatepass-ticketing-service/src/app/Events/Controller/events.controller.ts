@@ -1,5 +1,5 @@
 import type { NextFunction, Response, Request } from "express";
-import { validateBody } from "../../../lib/validation/validate";
+import { validateBody, parseIntegerParam, MAX_DB_INT } from "../../../lib/validation/validate";
 import { CreateEventsDTO } from "../events.dto";
 import { eventsService, EventsService } from "../Service/events.service";
 
@@ -20,11 +20,14 @@ export class EventsController {
     }
   };
 
-  GetEventById = async (req: Request, res: Response, next: NextFunction) => {
+  GetEventById = async (
+    req: Request<{ id: string }>,
+    res: Response,
+    next: NextFunction,
+  ) => {
     try {
-      const event = await this.EventsService.GetEventById(
-        Number(req.params.id),
-      );
+      const id = parseIntegerParam(req.params.id, "event ID", 1, MAX_DB_INT);
+      const event = await this.EventsService.GetEventById(id);
       res.status(200).json(event);
     } catch (error) {
       next(error);
