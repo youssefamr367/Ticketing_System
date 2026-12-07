@@ -6,8 +6,8 @@ export async function up(knex: Knex): Promise<void> {
       id SERIAL PRIMARY KEY,
       title VARCHAR(255) NOT NULL,
       venue_id INT NOT NULL,
-      start_time TIMESTAMP NOT NULL,
-      end_time TIMESTAMP NOT NULL,
+      start_time TIMESTAMPTZ NOT NULL,
+      end_time TIMESTAMPTZ NOT NULL,
       status VARCHAR(50) NOT NULL
         CONSTRAINT events_status_check CHECK (status IN ('draft', 'published', 'cancelled')),
       created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -16,6 +16,9 @@ export async function up(knex: Knex): Promise<void> {
       CONSTRAINT events_venue_fk FOREIGN KEY (venue_id)
         REFERENCES venues(id) ON DELETE RESTRICT
     );
+    CREATE INDEX idx_events_venue_id ON events (venue_id);
+    CREATE INDEX idx_events_active_venue_start
+      ON events (venue_id, start_time) WHERE status <> 'cancelled';
   `);
 }
 
