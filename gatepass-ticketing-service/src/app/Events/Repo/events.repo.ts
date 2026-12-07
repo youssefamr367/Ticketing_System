@@ -3,8 +3,14 @@ import { Events } from "../Entity/events.entity";
 import { db } from "../../../lib/database/knex";
 
 const eventsColumns = [
-  "id", "title", "venue_id", "start_time", "end_time",
-  "status", "created_at", "updated_at",
+  "id",
+  "title",
+  "venue_id",
+  "start_time",
+  "end_time",
+  "status",
+  "created_at",
+  "updated_at",
 ];
 
 type EventsRow = {
@@ -30,8 +36,13 @@ export async function CreateEvent(
   conn: Knex = db,
 ): Promise<Events> {
   const [row] = await conn("events")
-    .insert({ title, venue_id, start_time: start_time.toISOString(),
-      end_time: end_time.toISOString(), status: "draft" })
+    .insert({
+      title,
+      venue_id,
+      start_time: start_time.toISOString(),
+      end_time: end_time.toISOString(),
+      status: "draft",
+    })
     .returning(eventsColumns);
   return toEntity(row);
 }
@@ -56,7 +67,22 @@ export async function LockVenueForScheduling(
   venue_id: number,
   trx: Knex.Transaction,
 ): Promise<boolean> {
-  const venue = await trx("venues").select("id")
-    .where({ id: venue_id }).forUpdate().first();
+  const venue = await trx("venues")
+    .select("id")
+    .where({ id: venue_id })
+    .forUpdate()
+    .first();
   return venue !== undefined;
+}
+
+export async function GetEventById(
+  id: number,
+  conn: Knex = db,
+): Promise<Events | null> {
+  const row = await conn("events")
+    .select("*")
+    .join("venues", "events.venue_id", "venues.id")
+    .where("events.id", id)
+    .first();
+  return row ? toEntity(row) : null;
 }

@@ -2,14 +2,22 @@ import { db } from "../../../lib/database/knex";
 import { AppError } from "../../../lib/error/appError";
 import { Events } from "../Entity/events.entity";
 import { CreateEventsDTO } from "../events.dto";
-import { CreateEvent, HasOverlappingEvent, LockVenueForScheduling } from "../Repo/events.repo";
+import {
+  CreateEvent,
+  GetEventById,
+  HasOverlappingEvent,
+  LockVenueForScheduling,
+} from "../Repo/events.repo";
 
 export class EventsService {
   CreateEvent = async (data: CreateEventsDTO): Promise<Events> => {
     const start = new Date(data.start_time);
     const end = new Date(data.end_time);
-    if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) ||
-        end.getTime() <= start.getTime()) {
+    if (
+      !Number.isFinite(start.getTime()) ||
+      !Number.isFinite(end.getTime()) ||
+      end.getTime() <= start.getTime()
+    ) {
       throw new AppError("End time must be after start time", 400);
     }
 
@@ -26,7 +34,13 @@ export class EventsService {
         throw new AppError("Event time overlaps with an existing event", 409);
       }
 
-      const event = await CreateEvent(data.title, data.venue_id, start, end, trx);
+      const event = await CreateEvent(
+        data.title,
+        data.venue_id,
+        start,
+        end,
+        trx,
+      );
       await trx.commit();
       return event;
     } catch (error) {
@@ -35,6 +49,14 @@ export class EventsService {
       }
       throw error;
     }
+  };
+
+  GetEventById = async (id: number): Promise<any | null> => {
+    const eventAndVenue = await GetEventById(id);
+    if (!eventAndVenue) {
+      return null;
+    }
+    return eventAndVenue;
   };
 }
 
