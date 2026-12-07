@@ -1,33 +1,13 @@
 import type { NextFunction, Response, Request } from "express";
 import { venueService, VenueService } from "../Service/venue.service";
 import { CreateVenueDTO } from "../dto";
-import { validateBody } from "../../../lib/validation/validate";
-import { AppError } from "../../../lib/error/appError";
-
-const MAX_DB_INT = 2147483647;
-
-function parseIntegerParam(
-  value: unknown,
-  field: string,
-  min: number,
-  max: number,
-): number {
-  if (typeof value !== "string" || !/^(0|[1-9][0-9]*)$/.test(value)) {
-    throw new AppError(`Invalid ${field}`, 400);
-  }
-  const number = Number(value);
-  if (!Number.isSafeInteger(number) || number < min || number > max) {
-    throw new AppError(`Invalid ${field}`, 400);
-  }
-  return number;
-}
-
+import { validateBody, parseIntegerParam, MAX_DB_INT } from "../../../lib/validation/validate";
 export class VenueController {
   constructor(private readonly venueService: VenueService) {}
 
   CreateVenue = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const data = await validateBody(CreateVenueDTO, req.body);
+      const data = await validateBody(CreateVenueDTO, req.body, "Invalid venue data");
       const venue = await this.venueService.CreateVenue(data);
       res.status(201).json(venue);
     } catch (error) {
