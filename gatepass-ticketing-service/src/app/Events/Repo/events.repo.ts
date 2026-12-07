@@ -1,16 +1,10 @@
-import { Knex } from "knex";
+import type { Knex } from "knex";
 import { Events } from "../Entity/events.entity";
 import { db } from "../../../lib/database/knex";
 
 const eventsColumns = [
-  "id",
-  "title",
-  "venue_id",
-  "start_time",
-  "end_time",
-  "status",
-  "created_at",
-  "updated_at",
+  "id", "title", "venue_id", "start_time", "end_time",
+  "status", "created_at", "updated_at",
 ];
 
 type EventsRow = {
@@ -24,7 +18,7 @@ type EventsRow = {
   updated_at: Date;
 };
 
-function toEntity(row: any): Events {
+function toEntity(row: EventsRow): Events {
   return new Events(row);
 }
 
@@ -35,18 +29,34 @@ export async function CreateEvent(
   end_time: Date,
   conn: Knex = db,
 ): Promise<Events> {
-  const [row] = await db("events")
-    .insert({ title, venue_id, start_time, end_time, status: "draft" })
+  const [row] = await conn("events")
+    .insert({ title, venue_id, start_time: start_time.toISOString(),
+      end_time: end_time.toISOString(), status: "draft" })
     .returning(eventsColumns);
   return toEntity(row);
 }
 
-export async function GetEventbyVenueId(
+export async function HasOverlappingEvent(
   venue_id: number,
+  start_time: Date,
+  end_time: Date,
   conn: Knex = db,
-): Promise<Events[]> {
-  const rows = await db("events")
-    .select(eventsColumns)
-    .where("venue_id", venue_id);
-  return rows.map(toEntity);
+): Promise<boolean> {
+  const row = await conn("events")
+    .select("id")
+    .where({ venue_id })
+    .whereNot("status", "cancelled")
+    .where("start_time", "<", end_time.toISOString())
+    .where("end_time", ">", start_time.toISOString())
+    .first();
+  return row !== undefined;
+}
+
+export async function LockVenueForScheduling(
+  venue_id: number,
+  trx: Knex.Transaction,
+): Promise<boolean> {
+  const venue = await trx("venues").select("id")
+    .where({ id: venue_id }).forUpdate().first();
+  return venue !== undefined;
 }
