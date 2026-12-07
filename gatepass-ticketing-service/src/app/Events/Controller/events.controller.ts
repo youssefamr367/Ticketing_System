@@ -8,7 +8,7 @@ export class EventsController {
 
   CreateEvent = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const data = await validateBody(CreateEventsDTO, req.body);
+      const data = await validateBody(CreateEventsDTO, req.body, "Invalid event data");
       const event = await this.EventsService.CreateEvent(data);
       res.status(201).json(event);
     } catch (error) {
