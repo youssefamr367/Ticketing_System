@@ -2,6 +2,7 @@ import { Transform } from "class-transformer";
 import {
   IsISO8601, IsInt, IsNotEmpty, IsString, Matches, Max, MaxLength, Min,
 } from "class-validator";
+import { EventStatus } from "./status.enum";
 
 // Require a complete date-time with explicit UTC or numeric timezone.
 const EVENT_DATE_TIME = /^(?!0000)\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
@@ -44,4 +45,16 @@ export interface EventDetailsResponseDTO {
   };
   created_at: string;
   updated_at: string;
+}
+
+export interface EventFiltersDTO {
+  venue_id?: number;
+  status?: EventStatus;
+  city?: string;
+  search?: string;
+  fromDate?: Date;
+  toDate?: Date;
+  limit: number;
+  offset: number;
+  
 }
